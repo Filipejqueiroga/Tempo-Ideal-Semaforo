@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Semáforos — UFPB</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #F0F2F5;
+            color: #1a1a2e;
+            line-height: 1.6;
+        }
+
+        header {
+            background: #1a1a2e;
+            color: #fff;
+            padding: 1.5rem 2rem;
+            text-align: center;
+        }
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+        header p {
+            font-size: 0.85rem;
+            color: #8892a0;
+            margin-top: 0.25rem;
+        }
+
+        main {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* ---- Sections ---- */
+        .section-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #6c7a89;
+            margin-bottom: 0.75rem;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+            border: 1px solid #e2e5e9;
+        }
+
+        /* ---- Period selector ---- */
+        .period-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 0.5rem;
+        }
+
+        .period-option {
+            position: relative;
+            cursor: pointer;
+        }
+        .period-option input {
+            position: absolute;
+            opacity: 0;
+        }
+        .period-option .period-card {
+            border: 2px solid #e2e5e9;
+            border-radius: 10px;
+            padding: 0.75rem;
+            transition: all 0.15s;
+            text-align: center;
+        }
+        .period-option input:checked + .period-card {
+            border-color: #2980B9;
+            background: #EBF5FB;
+        }
+        .period-option:hover .period-card {
+            border-color: #afc8e0;
+        }
+        .period-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 2px;
+        }
+        .period-hours {
+            font-size: 0.75rem;
+            color: #6c7a89;
+        }
+        .period-badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 500;
+            padding: 2px 8px;
+            border-radius: 99px;
+            margin-top: 0.35rem;
+        }
+        .badge-muito_leve { background: #E8F8F5; color: #0E6655; }
+        .badge-leve       { background: #D5F5E3; color: #1E8449; }
+        .badge-moderado   { background: #FEF9E7; color: #9A7D0A; }
+        .badge-intenso    { background: #FDEDEC; color: #922B21; }
+
+        /* ---- Via table ---- */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th {
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #6c7a89;
+            padding: 0.5rem 0.5rem;
+            border-bottom: 2px solid #e2e5e9;
+        }
+        td {
+            padding: 0.4rem 0.5rem;
+            border-bottom: 1px solid #f0f2f5;
+            vertical-align: middle;
+        }
+        td input, td select {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            border: 1px solid #d5d8dc;
+            border-radius: 6px;
+            padding: 0.35rem 0.5rem;
+            background: #fff;
+            color: #1a1a2e;
+            width: 100%;
+        }
+        td input:focus, td select:focus {
+            outline: none;
+            border-color: #2980B9;
+            box-shadow: 0 0 0 2px rgba(41,128,185,0.15);
+        }
+        td input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .col-nome   { width: 30%; min-width: 120px; }
+        .col-grupo  { width: 14%; min-width: 70px; }
+        .col-faixas { width: 14%; min-width: 70px; }
+        .col-fluxo  { width: 18%; min-width: 90px; }
+        .col-ped    { width: 12%; min-width: 50px; text-align: center; }
+        .col-acao   { width: 12%; min-width: 40px; text-align: center; }
+
+        .btn-remover {
+            background: none;
+            border: none;
+            color: #c0392b;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            line-height: 1;
+        }
+        .btn-remover:hover { background: #FDEDEC; }
+
+        /* ---- Buttons ---- */
+        .actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.75rem;
+        }
+        .btn {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            padding: 0.55rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid #d5d8dc;
+            background: #fff;
+            color: #1a1a2e;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn:hover { border-color: #aaa; background: #f8f9fa; }
+        .btn-add {
+            border: 1px dashed #afc8e0;
+            color: #2980B9;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+        .btn-add:hover { background: #EBF5FB; border-color: #2980B9; }
+        .btn-primary {
+            background: #2980B9;
+            color: #fff;
+            border-color: #2980B9;
+        }
+        .btn-primary:hover { background: #2471A3; }
+        .btn-primary:disabled {
+            background: #aec6d8;
+            border-color: #aec6d8;
+            cursor: not-allowed;
+        }
+
+        /* ---- Loading ---- */
+        .loading { text-align: center; padding: 2rem; color: #6c7a89; }
+        .spinner {
+            display: inline-block;
+            width: 28px; height: 28px;
+            border: 3px solid #e2e5e9;
+            border-top-color: #2980B9;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin-bottom: 0.5rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---- Error ---- */
+        .erro-box {
+            background: #FDEDEC;
+            border: 1px solid #F5B7B1;
+            color: #922B21;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+        }
+
+        /* ---- Results ---- */
+        .summary-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+        .stat-card {
+            text-align: center;
+            background: #fff;
+            border: 1px solid #e2e5e9;
+            border-radius: 10px;
+            padding: 1rem;
+        }
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1a1a2e;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-unit {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: #6c7a89;
+        }
+        .stat-label {
+            font-size: 0.75rem;
+            color: #6c7a89;
+            margin-top: 0.15rem;
+        }
+
+        .phases-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1rem;
+        }
+
+        .phase-card {
+            background: #fff;
+            border: 1px solid #e2e5e9;
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            gap: 1.25rem;
+            align-items: flex-start;
+        }
+
+        /* ---- Traffic light ---- */
+        .traffic-light {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            background: #1a1a2e;
+            border-radius: 12px;
+            padding: 10px 8px;
+            flex-shrink: 0;
+        }
+        .light {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #2c2c3e;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .light.on-green  { background: #27AE60; box-shadow: 0 0 14px rgba(39,174,96,0.6); }
+        .light.on-yellow { background: #F39C12; box-shadow: 0 0 14px rgba(243,156,18,0.6); }
+        .light.on-red    { background: #E74C3C; box-shadow: 0 0 14px rgba(231,76,60,0.6); }
+
+        .phase-info { flex: 1; min-width: 0; }
+        .phase-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 0.6rem;
+        }
+        .phase-times {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 0.15rem 0.75rem;
+            font-size: 0.85rem;
+            margin-bottom: 0.75rem;
+        }
+        .phase-times .dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+        .dot-green  { background: #27AE60; }
+        .dot-yellow { background: #F39C12; }
+        .dot-red    { background: #E74C3C; }
+
+        .phase-detail {
+            font-size: 0.8rem;
+            color: #6c7a89;
+            border-top: 1px solid #f0f2f5;
+            padding-top: 0.6rem;
+        }
+        .phase-detail span { display: block; margin-bottom: 0.2rem; }
+
+        .nivel-badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 99px;
+        }
+        .nivel-A { background: #D5F5E3; color: #1E8449; }
+        .nivel-B { background: #D5F5E3; color: #1E8449; }
+        .nivel-C { background: #FEF9E7; color: #9A7D0A; }
+        .nivel-D { background: #FDEBD0; color: #935116; }
+        .nivel-E { background: #FDEDEC; color: #922B21; }
+        .nivel-F { background: #F5B7B1; color: #641E16; }
+
+        .timer-label {
+            font-size: 0.7rem;
+            color: #fff;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+            text-align: center;
+            opacity: 0.8;
+        }
+
+        /* ---- Responsive ---- */
+        @media (max-width: 600px) {
+            main { padding: 0.75rem; }
+            .summary-bar { grid-template-columns: 1fr; }
+            .phases-grid { grid-template-columns: 1fr; }
+            .period-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Simulador de Semáforos</h1>
+    <p>Motor de Webster (1958) com CLP(FD) — Lógica, UFPB / 2025</p>
+</header>
+
+<main>
+
+    <!-- PERÍODO -->
+    <div class="card">
+        <div class="section-title">Período do dia</div>
+        <div class="period-grid" id="period-grid"></div>
+    </div>
+
+    <!-- VIAS -->
+    <div class="card">
+        <div class="section-title">Vias do cruzamento</div>
+        <p style="font-size:0.8rem; color:#6c7a89; margin-bottom:0.75rem;">
+            Vias no mesmo <strong>grupo</strong> abrem verde ao mesmo tempo.
+        </p>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="col-nome">Nome</th>
+                        <th class="col-grupo">Grupo</th>
+                        <th class="col-faixas">Faixas</th>
+                        <th class="col-fluxo">Fluxo</th>
+                        <th class="col-ped">Pedestre</th>
+                        <th class="col-acao"></th>
+                    </tr>
+                </thead>
+                <tbody id="vias-body"></tbody>
+            </table>
+        </div>
+        <button class="btn btn-add" onclick="adicionarVia()">+ Adicionar via</button>
+    </div>
+
+    <!-- AÇÕES -->
+    <div class="actions" style="margin-bottom:1.25rem;">
+        <button class="btn" onclick="carregarCenario(0)">Cenário 1</button>
+        <button class="btn" onclick="carregarCenario(1)">Cenário 2</button>
+        <button class="btn btn-primary" id="btn-calcular" onclick="calcular()">Calcular tempos</button>
+    </div>
+
+    <!-- RESULTADO -->
+    <div id="resultado"></div>
+
+</main>
+
+<script>
+// ---------------------------------------------------------------
+//  Estado
+// ---------------------------------------------------------------
+let vias = [];
+let periodoSelecionado = 'entre_picos';
+let animacaoTimer = null;
+
+const PERIODOS = [
+    { id: 'madrugada',   nome: 'Madrugada',     horario: '00:00 – 06:00', intensidade: 'muito_leve', fator: 0.3  },
+    { id: 'pico_manha',  nome: 'Pico da manhã',  horario: '06:00 – 09:00', intensidade: 'intenso',    fator: 1.3  },
+    { id: 'entre_picos', nome: 'Entre picos',    horario: '09:00 – 16:00', intensidade: 'moderado',   fator: 1.0  },
+    { id: 'pico_tarde',  nome: 'Pico da tarde',  horario: '16:00 – 19:00', intensidade: 'intenso',    fator: 1.3  },
+    { id: 'noite',       nome: 'Noite',          horario: '19:00 – 00:00', intensidade: 'leve',       fator: 0.6  },
+];
+
+const CENARIOS = [
+    {
+        nome: 'Cruzamento simples',
+        vias: [
+            { nome: 'Norte', grupo: 'A', faixas: 2, fluxo: 'alto',  pedestre: true },
+            { nome: 'Sul',   grupo: 'A', faixas: 2, fluxo: 'medio', pedestre: false },
+            { nome: 'Leste', grupo: 'B', faixas: 1, fluxo: 'medio', pedestre: true },
+            { nome: 'Oeste', grupo: 'B', faixas: 1, fluxo: 'baixo', pedestre: false },
+        ]
+    },
+    {
+        nome: 'Cruzamento movimentado',
+        vias: [
+            { nome: 'Norte', grupo: 'A', faixas: 3, fluxo: 'alto',  pedestre: true },
+            { nome: 'Sul',   grupo: 'A', faixas: 2, fluxo: 'alto',  pedestre: false },
+            { nome: 'Leste', grupo: 'B', faixas: 2, fluxo: 'medio', pedestre: true },
+            { nome: 'Oeste', grupo: 'B', faixas: 1, fluxo: 'medio', pedestre: false },
+        ]
+    },
+];
+
+const NIVEL_NOME = {
+    'A': 'Excelente', 'B': 'Bom', 'C': 'Aceitável',
+    'D': 'Ruim', 'E': 'Péssimo', 'F': 'Crítico'
+};
+
+const GRUPO_LABELS = ['A', 'B', 'C', 'D'];
+
+// ---------------------------------------------------------------
+//  Inicialização
+// ---------------------------------------------------------------
+
+function init() {
+    renderPeriodos();
+    carregarCenario(0);
+}
+
+// ---------------------------------------------------------------
+//  Período
+// ---------------------------------------------------------------
+
+function renderPeriodos() {
+    const grid = document.getElementById('period-grid');
+    grid.innerHTML = PERIODOS.map(p => `
+        <label class="period-option">
+            <input type="radio" name="periodo" value="${p.id}"
+                   ${p.id === periodoSelecionado ? 'checked' : ''}
+                   onchange="periodoSelecionado='${p.id}'">
+            <div class="period-card">
+                <div class="period-name">${p.nome}</div>
+                <div class="period-hours">${p.horario}</div>
+                <div class="period-badge badge-${p.intensidade}">
+                    ${p.intensidade.replace('_', ' ')} (×${p.fator})
+                </div>
+            </div>
+        </label>
+    `).join('');
+}
+
+// ---------------------------------------------------------------
+//  Tabela de vias
+// ---------------------------------------------------------------
+
+function renderVias() {
+    const tbody = document.getElementById('vias-body');
+    tbody.innerHTML = vias.map((v, i) => `
+        <tr>
+            <td class="col-nome">
+                <input type="text" value="${v.nome}" placeholder="Nome da via"
+                       onchange="vias[${i}].nome=this.value">
+            </td>
+            <td class="col-grupo">
+                <select onchange="vias[${i}].grupo=this.value">
+                    ${GRUPO_LABELS.map(g =>
+                        `<option value="${g}" ${v.grupo === g ? 'selected' : ''}>${g}</option>`
+                    ).join('')}
+                </select>
+            </td>
+            <td class="col-faixas">
+                <input type="number" min="1" max="6" value="${v.faixas}"
+                       onchange="vias[${i}].faixas=parseInt(this.value)||1">
+            </td>
+            <td class="col-fluxo">
+                <select onchange="vias[${i}].fluxo=this.value">
+                    <option value="baixo"  ${v.fluxo==='baixo'?'selected':''}>Baixo</option>
+                    <option value="medio"  ${v.fluxo==='medio'?'selected':''}>Médio</option>
+                    <option value="alto"   ${v.fluxo==='alto'?'selected':''}>Alto</option>
+                </select>
+            </td>
+            <td class="col-ped" style="text-align:center">
+                <input type="checkbox" ${v.pedestre ? 'checked' : ''}
+                       onchange="vias[${i}].pedestre=this.checked">
+            </td>
+            <td class="col-acao" style="text-align:center">
+                <button class="btn-remover" onclick="removerVia(${i})" title="Remover via">×</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function adicionarVia() {
+    const grupos = vias.map(v => v.grupo);
+    const ultimoGrupo = grupos.length > 0 ? grupos[grupos.length - 1] : 'A';
+    vias.push({
+        nome: '',
+        grupo: ultimoGrupo,
+        faixas: 1,
+        fluxo: 'medio',
+        pedestre: false
+    });
+    renderVias();
+    // Focar no input de nome da nova via
+    const inputs = document.querySelectorAll('#vias-body tr:last-child input[type="text"]');
+    if (inputs.length) inputs[0].focus();
+}
+
+function removerVia(index) {
+    if (vias.length <= 2) return;
+    vias.splice(index, 1);
+    renderVias();
+}
+
+function carregarCenario(index) {
+    const c = CENARIOS[index];
+    vias = c.vias.map(v => ({...v}));
+    renderVias();
+    document.getElementById('resultado').innerHTML = '';
+    pararAnimacao();
+}
+
+// ---------------------------------------------------------------
+//  Cálculo (chamada à API)
+// ---------------------------------------------------------------
+
+async function calcular() {
+    // Validar
+    const viasValidas = vias.filter(v => v.nome.trim() !== '');
+    if (viasValidas.length < 2) {
+        mostrarErro('Preencha o nome de pelo menos 2 vias.');
+        return;
+    }
+
+    const grupos = [...new Set(viasValidas.map(v => v.grupo))];
+    if (grupos.length < 2) {
+        mostrarErro('Use pelo menos 2 grupos diferentes (ex: A e B).');
+        return;
+    }
+
+    // Loading
+    const btnCalc = document.getElementById('btn-calcular');
+    btnCalc.disabled = true;
+    btnCalc.textContent = 'Calculando...';
+    pararAnimacao();
+
+    document.getElementById('resultado').innerHTML = `
+        <div class="loading">
+            <div class="spinner"></div>
+            <div>Calculando tempos com Webster + CLP(FD)...</div>
+        </div>
+    `;
+
+    try {
+        const resp = await fetch('/calcular', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                periodo: periodoSelecionado,
+                vias: viasValidas
+            })
+        });
+
+        // Se o servidor retornou erro HTTP, mostrar detalhes
+        if (!resp.ok) {
+            const texto = await resp.text();
+            mostrarErro(`Erro HTTP ${resp.status}: ${resp.statusText}\n\n${texto.substring(0, 300)}`);
+            btnCalc.disabled = false;
+            btnCalc.textContent = 'Calcular tempos';
+            return;
+        }
+
+        const texto = await resp.text();
+        let data;
+        try {
+            data = JSON.parse(texto);
+        } catch (e) {
+            mostrarErro(`A API retornou uma resposta inválida (não é JSON).\n\nResposta: ${texto.substring(0, 300)}`);
+            btnCalc.disabled = false;
+            btnCalc.textContent = 'Calcular tempos';
+            return;
+        }
+
+        if (data.erro) {
+            const msgs = {
+                'saturado': `O cruzamento está saturado (Y = ${(data.demanda||0).toFixed(2)} ≥ 1.0). Reduza os fluxos ou adicione faixas.`,
+                'swipl_nao_encontrado': data.mensagem || 'SWI-Prolog não encontrado.',
+                'prolog_falhou': data.mensagem || 'Erro no motor Prolog.',
+                'sem_vias': 'Nenhuma via cadastrada.',
+                'timeout': 'O cálculo excedeu o tempo limite.',
+            };
+            mostrarErro(msgs[data.erro] || data.mensagem || 'Erro desconhecido.');
+        } else {
+            mostrarResultado(data);
+        }
+    } catch (err) {
+        mostrarErro(`Não foi possível conectar à API (${err.message}).\n\nVerifique:\n• O servidor está rodando? (py api.py)\n• Você abriu http://localhost:5000 ?`);
+    }
+
+    btnCalc.disabled = false;
+    btnCalc.textContent = 'Calcular tempos';
+}
+
+function mostrarErro(msg) {
+    document.getElementById('resultado').innerHTML = `
+        <div class="erro-box">${msg}</div>
+    `;
+}
+
+// ---------------------------------------------------------------
+//  Exibição dos resultados
+// ---------------------------------------------------------------
+
+function mostrarResultado(data) {
+    const periodoObj = PERIODOS.find(p => p.id === data.periodo) || {};
+
+    // Encontrar as vias de cada grupo para exibir nos cards
+    const grupoMap = {};
+    vias.forEach(v => {
+        const fase = GRUPO_LABELS.indexOf(v.grupo) + 1;
+        if (!grupoMap[fase]) grupoMap[fase] = [];
+        grupoMap[fase].push(v.nome);
+    });
+
+    let html = '';
+
+    // Barra de resumo
+    html += `
+        <div class="summary-bar">
+            <div class="stat-card">
+                <div class="stat-value">${data.ciclo}<span class="stat-unit">s</span></div>
+                <div class="stat-label">Ciclo total</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">${data.perdido}<span class="stat-unit">s</span></div>
+                <div class="stat-label">Tempo perdido</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">${data.demanda.toFixed(2)}</div>
+                <div class="stat-label">Demanda (Y)</div>
+            </div>
+        </div>
+    `;
+
+    // Cards de fase
+    html += '<div class="phases-grid">';
+    data.fases.forEach((f, idx) => {
+        const viasDoGrupo = grupoMap[f.fase] || [];
+        const grupoLetra = GRUPO_LABELS[f.fase - 1] || '?';
+        const nivelNome = NIVEL_NOME[f.nivel] || '?';
+
+        html += `
+            <div class="phase-card">
+                <div class="traffic-light" id="tl-${idx}">
+                    <div class="light" id="tl-${idx}-red"></div>
+                    <div class="light" id="tl-${idx}-yellow"></div>
+                    <div class="light" id="tl-${idx}-green"></div>
+                    <div class="timer-label" id="tl-${idx}-timer">--</div>
+                </div>
+                <div class="phase-info">
+                    <div class="phase-title">Grupo ${grupoLetra}</div>
+                    <div class="phase-times">
+                        <span><span class="dot dot-green"></span> Verde</span>
+                        <span><strong>${f.verde}s</strong></span>
+                        <span><span class="dot dot-yellow"></span> Amarelo</span>
+                        <span><strong>${f.amarelo}s</strong></span>
+                        <span><span class="dot dot-red"></span> Vermelho</span>
+                        <span><strong>${f.vermelho}s</strong></span>
+                    </div>
+                    <div class="phase-detail">
+                        <span>Vias: ${viasDoGrupo.join(', ') || '—'}</span>
+                        <span>Via crítica: <strong>${f.via_critica}</strong></span>
+                        <span>Atraso: <strong>${f.atraso < 999 ? f.atraso.toFixed(1) + ' s/veículo' : 'saturado'}</strong></span>
+                        <span>Nível: <span class="nivel-badge nivel-${f.nivel}">${f.nivel} — ${nivelNome}</span></span>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+
+    document.getElementById('resultado').innerHTML = html;
+
+    // Iniciar animação dos semáforos
+    iniciarAnimacao(data.fases, data.ciclo);
+}
+
+// ---------------------------------------------------------------
+//  Animação dos semáforos
+// ---------------------------------------------------------------
+
+function iniciarAnimacao(fases, ciclo) {
+    pararAnimacao();
+
+    // Construir timeline: para cada fase, quando ela é verde, amarelo, vermelha
+    // A sequência é: fase1 verde → fase1 amarelo → fase2 verde → fase2 amarelo → ...
+    const timeline = [];
+    let acumulado = 0;
+
+    fases.forEach((f, idx) => {
+        timeline.push({
+            idx,
+            inicioVerde: acumulado,
+            fimVerde: acumulado + f.verde,
+            fimAmarelo: acumulado + f.verde + f.amarelo
+        });
+        acumulado += f.verde + f.amarelo;
+    });
+
+    const inicio = performance.now();
+    // Velocidade acelerada: 1s real = 3s do semáforo
+    const velocidade = 3;
+
+    function tick() {
+        const elapsed = ((performance.now() - inicio) / 1000) * velocidade;
+        const posicao = elapsed % ciclo;
+
+        timeline.forEach((t) => {
+            const redEl    = document.getElementById(`tl-${t.idx}-red`);
+            const yellowEl = document.getElementById(`tl-${t.idx}-yellow`);
+            const greenEl  = document.getElementById(`tl-${t.idx}-green`);
+            const timerEl  = document.getElementById(`tl-${t.idx}-timer`);
+
+            if (!redEl) return;
+
+            // Limpar classes
+            redEl.className = 'light';
+            yellowEl.className = 'light';
+            greenEl.className = 'light';
+
+            let cor, restante;
+
+            if (posicao >= t.inicioVerde && posicao < t.fimVerde) {
+                greenEl.classList.add('on-green');
+                cor = 'Verde';
+                restante = Math.ceil(t.fimVerde - posicao);
+            } else if (posicao >= t.fimVerde && posicao < t.fimAmarelo) {
+                yellowEl.classList.add('on-yellow');
+                cor = 'Amarelo';
+                restante = Math.ceil(t.fimAmarelo - posicao);
+            } else {
+                redEl.classList.add('on-red');
+                cor = 'Vermelho';
+                // Calcular tempo restante de vermelho
+                if (posicao < t.inicioVerde) {
+                    restante = Math.ceil(t.inicioVerde - posicao);
+                } else {
+                    restante = Math.ceil((ciclo - posicao) + t.inicioVerde);
+                }
+            }
+
+            timerEl.textContent = `${restante}s`;
+        });
+
+        animacaoTimer = requestAnimationFrame(tick);
+    }
+
+    animacaoTimer = requestAnimationFrame(tick);
+}
+
+function pararAnimacao() {
+    if (animacaoTimer) {
+        cancelAnimationFrame(animacaoTimer);
+        animacaoTimer = null;
+    }
+}
+
+// ---------------------------------------------------------------
+//  Iniciar
+// ---------------------------------------------------------------
+
+init();
+</script>
+</body>
+</html>
